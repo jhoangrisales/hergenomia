@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ErgoVigía | Monitoreo Postural Preventivo &amp; Auditoría REBA/NIOSH</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg?v=20261129">
+  <link rel="stylesheet" href="css/styles.css?v=20261124_v6">
+  <link rel="stylesheet" href="css/stretch_timer.css?v=20261124_v6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Top Application Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <img src="assets/logo.svg?v=20261129" alt="ErgoVigía" width="36" height="36" style="filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.25));">
+      <div>
+        <h1 class="brand-title">ERGOVIGÍA</h1>
+        <p class="brand-subtitle">Monitoreo Postural Preventivo &middot; REBA / NIOSH</p>
+      </div>
+    </div>
+
+    <!-- Emil Kowalski Style Segmented Dual-Zone Navigation -->
+    <nav class="segmented-nav" aria-label="Modo de Visualización">
+      <button id="tab-zone-operator" class="segmented-nav-btn active" type="button">
+        <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+        <span>Modo Operador</span>
+      </button>
+      <button id="tab-zone-auditor" class="segmented-nav-btn" type="button">
+        <img src="assets/icons/shield.svg" alt="" width="14" height="14">
+        <span>Auditoría & Métricas ISO</span>
+      </button>
+    </nav>
+
+    <div class="header-controls">
+      <button id="btn-use-webcam" class="btn btn-secondary btn-webcam-quick" title="Activar cámara web integrada de esta computadora">
+        <img src="assets/icons/camera.svg" alt="" width="14" height="14">
+        <span>Cámara PC</span>
+      </button>
+
+      <button id="btn-open-droidcam" class="btn btn-secondary btn-droidcam" title="Conectar cualquier cámara por red, celular o IP (IP Webcam, DroidCam, RTSP)">
+        <img src="assets/icons/smartphone.svg" alt="" width="14" height="14">
+        <span>Cámara IP</span>
+      </button>
+
+      <button id="btn-refresh-cameras" class="btn btn-icon-only" title="Buscar y refrescar todas las cámaras conectadas" aria-label="Refrescar Cámaras">
+        <img src="assets/icons/refresh-cw.svg" alt="Refrescar" width="14" height="14">
+      </button>
+
+      <label for="select-video-source" class="sr-only">Fuente de Video o Cámara</label>
+      <select id="select-video-source" class="select-input">
+        <optgroup label="Cámaras Detectadas (PC / USB / Virtuales)" id="optgroup-detected-cameras">
+          <option value="webcam">Cámara 0: Principal / Integrada</option>
+        </optgroup>
+        <optgroup label="Cámara por Red / IP / Celular">
+          <option value="droidcam-ip">Conectar Cámara IP / Red / Celular...</option>
+        </optgroup>
+        <optgroup label="Demostraciones de Ergonomía">
+          <option value="demo-warehouse">Demo: Almacén de Cargas</option>
+          <option value="demo-grid">Demo: Matriz Multi-Sujeto</option>
+        </optgroup>
+      </select>
+
+      <div id="global-risk-badge" class="badge badge-high-risk">
+        <span class="badge-dot"></span>
+        <span>HIGH RISK</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Wrapper -->
+  <main style="flex: 1; display: flex; flex-direction: column;">
+
+    <!-- ===================================================================
+         ZONE 1: MODO OPERADOR (EN VIVO - BAJA CARGA COGNITIVA)
+         =================================================================== -->
+    <div id="zone-operator" class="dashboard-grid dashboard-zone active-zone">
+
+      <!-- Left Column: Live Video Viewport & Clean Transport Bar -->
+      <section class="viewport-section" aria-label="Visualizer Viewport">
+        
+        <!-- Video Container with AR Canvas Overlay -->
+        <div class="video-container" id="video-container">
+          <img id="main-video-feed" class="video-feed" src="/render-demo?source=demo-warehouse" alt="Biomechanical Visualizer Feed">
+          <canvas id="hud-overlay-canvas" class="hud-canvas"></canvas>
+        </div>
+
+        <!-- Clean Transport Controls Bar -->
+        <nav class="transport-bar" aria-label="Playback & Filter Controls">
+          <div class="transport-left">
+            <button id="btn-play-pause" class="btn btn-icon-only playing" aria-label="Play/Pause Stream">
+              <img src="assets/icons/pause.svg" alt="Pause" width="16" height="16">
+            </button>
+            
+            <button id="btn-record" class="btn btn-record" aria-label="Record Live Stream or Video">
+              <img src="assets/icons/record.svg" alt="" width="14" height="14">
+              <span id="record-btn-text">Grabar</span>
+            </button>
+
+            <input type="file" id="input-video-file" accept="video/mp4,video/avi,video/mov" class="hidden">
+            <button id="btn-upload-video" class="btn" aria-label="Upload Video File">
+              <img src="assets/icons/upload.svg" alt="" width="14" height="14">
+              <span>Subir Video</span>
+            </button>
+
+            <button id="btn-manual-snapshot" class="btn btn-secondary btn-snap-quick" aria-label="Tomar Foto Instantánea" title="Tomar foto y registrar diagnóstico">
+              <img src="assets/icons/camera.svg" alt="" width="14" height="14">
+              <span>Foto</span>
+            </button>
+
+            <button id="btn-toggle-voice" class="btn btn-voice active" aria-label="Alerta por Voz en Español" title="Activar/Silenciar alertas de voz de mala postura">
+              <span class="voice-dot"></span>
+              <span id="voice-btn-label">Voz: Activada</span>
+            </button>
+
+            <span class="time-display" id="time-display">00:18 / 18:38</span>
+          </div>
+
+          <div class="transport-center">
+            <div class="scrubber-track" id="scrubber-track">
+              <div class="scrubber-fill" id="scrubber-fill">
+                <div class="scrubber-thumb"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="transport-right">
+            <!-- Vision Settings Popover Trigger -->
+            <div class="vision-popover-anchor">
+              <button id="btn-toggle-vision-settings" class="btn btn-secondary" type="button" title="Ajustes de Capas de Visión AR y Espejo">
+                <img src="assets/icons/sliders.svg" alt="" width="14" height="14">
+                <span>Ajustes de Visor</span>
+              </button>
+
+              <div id="popover-vision-settings" class="vision-popover" role="dialog" aria-label="Ajustes de Visor AR">
+                <div class="vision-popover-title">
+                  <span>Capas de Visión AR</span>
+                </div>
+                <div class="vision-popover-list">
+                  <div class="toggle-group">
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="toggle-ghost-avatar" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                    <label for="toggle-ghost-avatar" class="toggle-label">Ghost Avatar</label>
+                  </div>
+
+                  <div class="toggle-group">
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="toggle-back-wedge" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                    <label for="toggle-back-wedge" class="toggle-label">Back Wedge</label>
+                  </div>
+
+                  <div class="toggle-group">
+                    <label class="toggle-switch">
+                      <input type="checkbox" id="toggle-brackets" checked>
+                      <span class="toggle-slider"></span>
+                    </label>
+                    <label for="toggle-brackets" class="toggle-label">Brackets</label>
+                  </div>
+
+                  <div class="toggle-group" style="padding-top: 6px; border-top: 1px solid var(--border-subtle);">
+                    <button id="btn-toggle-mirror" class="btn btn-secondary btn-mirror active" style="width: 100%; justify-content: center;" title="Invertir / Modo espejo de la cámara (corrige izquierda y derecha)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="17 1 21 5 17 9"></polyline>
+                        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                        <polyline points="7 23 3 19 7 15"></polyline>
+                        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                      </svg>
+                      <span id="label-mirror">Espejo: Activado</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <!-- Recording Download Notification Banner -->
+        <div id="recording-download-bar" class="recording-alert hidden">
+          <div>
+            <p class="recording-alert-title">Grabacion Guardada Exitosamente</p>
+            <p class="recording-alert-desc" id="recording-download-desc">auditoria_rec.mp4</p>
+          </div>
+          <a id="btn-download-recording" class="btn btn-primary" href="#" download>
+            <img src="assets/icons/download.svg" alt="" width="14" height="14">
+            <span>Descargar Video MP4</span>
+          </a>
+        </div>
+
+        <!-- Real-time Violation Toast Alert & Automatic Photo Notification -->
+        <div id="violation-toast" class="violation-toast hidden" role="alert">
+          <div class="toast-header">
+            <div class="toast-title-group">
+              <span class="toast-pulse-dot"></span>
+              <img src="assets/icons/camera.svg" alt="" width="14" height="14">
+              <span class="toast-title">CAPTURA AUTOMÁTICA POR POSTURA INCORRECTA</span>
+            </div>
+            <button id="btn-close-toast" class="btn btn-icon-only btn-ghost-small" aria-label="Cerrar Alerta">
+              <img src="assets/icons/x.svg" alt="" width="12" height="12">
+            </button>
+          </div>
+          <div class="toast-body">
+            <img id="toast-thumbnail" src="" alt="Captura de Infracción" class="toast-thumb">
+            <div class="toast-desc">
+              <div class="toast-badge-row">
+                <span class="badge badge-critical" id="toast-risk-badge">CRITICAL RISK</span>
+                <span class="toast-time" id="toast-time">Hace unos momentos</span>
+              </div>
+              <p class="toast-reason" id="toast-reason">Flexión Lumbar Peligrosa (Stoop)</p>
+              <p class="toast-explanation" id="toast-explanation">Espalda encorvada a 48°. Dobla las rodillas para levantar la carga.</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Sidebar (Zone 1): Human-Friendly Actionable Feedback -->
+      <aside class="telemetry-sidebar" aria-label="Estado Ergonómico en Vivo">
+
+        <!-- Human-Friendly Traffic Light Status Card -->
+        <article class="card card-human-status" id="card-human-status">
+          <div class="human-status-header">
+            <span class="card-title">
+              <img src="assets/icons/user.svg" alt="" width="14" height="14">
+              Estado del Operador
+            </span>
+            <span class="badge badge-safe" id="human-status-badge">POSTURA SEGURA</span>
+          </div>
+
+          <div class="human-traffic-wrap">
+            <div class="human-traffic-dot dot-safe" id="human-status-dot"></div>
+            <div>
+              <h3 class="human-status-title" id="human-status-title">Postura Confortable y Segura</h3>
+              <p style="font-size: 11px; color: var(--text-muted); margin: 2px 0 0 0;" id="human-status-subtitle">Alineación biomecánica adecuada</p>
+            </div>
+          </div>
+
+          <div class="human-status-advice-box">
+            <span class="human-advice-label">Recomendación Inmediata</span>
+            <p class="human-advice-text" id="human-status-advice">Mantén la espalda erguida y recuerda tomar una pausa activa cada 2 horas.</p>
+          </div>
+        </article>
+
+        <!-- Automatic Bad Posture Snapshot & Diagnosis Card -->
+        <article class="card card-snapshot-alert" id="card-latest-snapshot">
+          <header class="card-header">
+            <span class="card-title text-danger">
+              <img src="assets/icons/camera.svg" alt="" width="14" height="14">
+              Última Captura (Mala Postura)
+            </span>
+            <span class="badge badge-high-risk" id="snapshot-card-badge">FOTO GUARDADA</span>
+          </header>
+
+          <div class="snapshot-card-body">
+            <div class="snapshot-thumb-wrap">
+              <img id="snapshot-card-img" src="/render-demo?source=demo-warehouse" alt="Captura Automática de Postura Incorrecta" class="snapshot-card-img">
+              <button id="btn-open-snap-zoom" class="btn-snapshot-zoom" title="Ver foto en tamaño completo">
+                <img src="assets/icons/camera.svg" alt="" width="12" height="12">
+                <span>Ver Foto Grande</span>
+              </button>
+            </div>
+
+            <div class="snapshot-explanation-box">
+              <div class="snap-timestamp-bar" id="snap-card-timestamp">Foto Registrada Automáticamente</div>
+              
+              <div class="snap-section-item">
+                <span class="snap-label-why">¿Por qué estuvo mal la postura?</span>
+                <p class="snap-text" id="snap-card-why">Inclinación anterior excesiva del tronco a 48.0° (límite seguro 20.0°).</p>
+              </div>
+              
+              <div class="snap-section-item">
+                <span class="snap-label-risk">Riesgo Biomecánico para la Salud:</span>
+                <p class="snap-text" id="snap-card-risk">Sobrecarga crítica en L5/S1 (210 Nm). Alto riesgo de hernia discal.</p>
+              </div>
+              
+              <div class="snap-section-item">
+                <span class="snap-label-correct">¿Cómo corregir la postura?</span>
+                <p class="snap-text" id="snap-card-correct">Flexiona las rodillas a 90° y mantén la espalda erguida.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Multi-Pose Classifier & Ergonomic Guidance Card -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+              Postura Detectada
+            </span>
+            <span class="badge badge-warning" id="metric-pose-verdict">Evaluación Activa</span>
+          </header>
+
+          <div class="pose-banner-box">
+            <p class="pose-name-text" id="metric-pose-name">Levantamiento Tipo Sentadilla (Squat)</p>
+            <p class="pose-recommendation-text" id="metric-pose-rec">Flexiona rodillas a 90° y mantén la carga pegada al cuerpo para proteger L5/S1.</p>
+          </div>
+        </article>
+
+        <!-- Guided Active Break Card -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+              Pausa Activa y Estiramientos
+            </span>
+            <span class="badge badge-safe">Salud Laboral</span>
+          </header>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.45;">
+            Rutina guiada de 10 ejercicios osteomusculares para descomprimir cuello, hombros y columna lumbar.
+          </p>
+          <button id="btn-trigger-stretch-sidebar" class="btn btn-primary" type="button" style="width: 100%; justify-content: center;">
+            <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+            <span>Iniciar Rutina de Estiramiento</span>
+          </button>
+        </article>
+
+      </aside>
+    </div>
+
+    <!-- ===================================================================
+         ZONE 2: AUDITORIA Y METRICAS ISO (CLINICA Y BASE DE DATOS)
+         =================================================================== -->
+    <div id="zone-auditor" class="dashboard-grid dashboard-zone">
+
+      <!-- Left Column: Full Audit Log Table -->
+      <section class="viewport-section" aria-label="Base de Datos de Auditoría">
+        <div class="data-table-container viewport-table-container" style="height: 100%; min-height: 680px;">
+          <div class="card-header table-header">
+            <span class="card-title">
+              <img src="assets/icons/database.svg" alt="" width="14" height="14">
+              Shift Compliance Audit Log (SQLite Database)
+            </span>
+            <span class="time-display">Persistent Edge Storage</span>
+          </div>
+
+          <div class="data-table-scroll-wrap" style="max-height: calc(100vh - 180px);">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Frame</th>
+                  <th scope="col">Tronco</th>
+                  <th scope="col">Rodilla</th>
+                  <th scope="col">L5/S1 Torque</th>
+                  <th scope="col">REBA</th>
+                  <th scope="col">Nivel de Riesgo</th>
+                  <th scope="col">Motivo & Diagnóstico</th>
+                  <th scope="col">Foto / Evidencia</th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body">
+                <!-- Dynamically populated by telemetry.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar (Zone 2): Deep Technical Biomechanical Telemetry -->
+      <aside class="telemetry-sidebar" aria-label="Métricas Técnicas ISO y Biomecánica">
+
+        <!-- REBA Overall Assessment Card -->
+        <article class="card">
+          <div id="telemetry-status-accent" class="status-accent high-risk"></div>
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/shield.svg" alt="" width="14" height="14">
+              REBA Risk Assessment
+            </span>
+            <span class="time-display">NIOSH Compliant</span>
+          </header>
+
+          <div class="gauge-container">
+            <svg class="gauge-svg" viewBox="0 0 140 80">
+              <path class="gauge-bg-path" d="M 15 70 A 55 55 0 0 1 125 70" />
+              <path id="reba-gauge-val" class="gauge-val-path" d="M 15 70 A 55 55 0 0 1 125 70" stroke-dasharray="172.8" stroke-dashoffset="80" />
+            </svg>
+            <div class="gauge-score" id="metric-reba-score">8</div>
+            <div class="gauge-label" id="metric-reba-action">Action Level 3 (High)</div>
+          </div>
+        </article>
+
+        <!-- Spinal Kinetics & L5/S1 Torque Card -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/alert-triangle.svg" alt="" width="14" height="14">
+              Cinética Lumbar L5/S1
+            </span>
+            <span class="time-display">Physical Model</span>
+          </header>
+
+          <div class="metric-row">
+            <span class="metric-label">Torque de Flexión</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-l5s1-torque">114.8 Nm</span>
+              <span class="metric-limit">Alerta: 150 Nm</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Fuerza Compresiva</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-compressive-load">2,799 N</span>
+              <span class="metric-limit">NIOSH Max: 3,400 N</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Columna & Tronco -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+              Columna y Cuello
+            </span>
+            <span class="time-display">Eje Sagital</span>
+          </header>
+
+          <div class="metric-row">
+            <span class="metric-label">Inclinación Tronco</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-trunk-angle">31.4&deg;</span>
+              <span class="metric-limit">Límite: 20.0&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Ángulo Cervical (Cuello)</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-neck-angle">42.5&deg;</span>
+              <span class="metric-limit">Límite: 20.0&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Curvatura Espinal (Cubic)</span>
+            <div class="metric-value-group">
+              <span class="metric-value">Spline Tensado</span>
+              <span class="metric-limit">0.78 Estrés</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Miembros Inferiores: Piernas y Rodillas Bilaterales -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+              Piernas y Rodillas (Bilateral)
+            </span>
+            <span class="time-display">2D/3D Metric</span>
+          </header>
+
+          <div class="metric-row">
+            <span class="metric-label">Flexión Rodilla Activa</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-knee-angle">114.0&deg;</span>
+              <span class="metric-limit">Target: 90.0&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Rodilla Izquierda</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-knee-left">114.0&deg;</span>
+              <span class="metric-limit">Meta: 90-100&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Rodilla Derecha</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-knee-right">112.0&deg;</span>
+              <span class="metric-limit">Meta: 90-100&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Cadera Izquierda</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-hip-left">108.5&deg;</span>
+              <span class="metric-limit">Neutro: 110&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Cadera Derecha</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-hip-right">106.0&deg;</span>
+              <span class="metric-limit">Neutro: 110&deg;</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Miembros Superiores: Brazos y Hombros Bilaterales -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/activity.svg" alt="" width="14" height="14">
+              Brazos y Hombros (Bilateral)
+            </span>
+            <span class="time-display">2D/3D Metric</span>
+          </header>
+
+          <div class="metric-row">
+            <span class="metric-label">Flexión Codo Activo</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-elbow-angle">112.0&deg;</span>
+              <span class="metric-limit">Span: 60-100&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Codo Izquierdo</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-elbow-left">112.0&deg;</span>
+              <span class="metric-limit">Óptimo: 90&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Codo Derecho</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-elbow-right">115.0&deg;</span>
+              <span class="metric-limit">Óptimo: 90&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Hombro Izquierdo (Elevación)</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-shoulder-left">34.0&deg;</span>
+              <span class="metric-limit">Límite: 45&deg;</span>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Hombro Derecho (Elevación)</span>
+            <div class="metric-value-group">
+              <span class="metric-value" id="metric-shoulder-right">36.0&deg;</span>
+              <span class="metric-limit">Límite: 45&deg;</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Ideal Ergonomic Benchmark (Ghost Avatar) -->
+        <article class="card">
+          <header class="card-header">
+            <span class="card-title">
+              <img src="assets/icons/user.svg" alt="" width="14" height="14">
+              Postura Ideal Benchmark
+            </span>
+            <span class="badge badge-safe">Squat Lift</span>
+          </header>
+
+          <div class="metric-row">
+            <span class="metric-label">Tronco Ideal</span>
+            <span class="metric-value">18.0&deg; (Erguido)</span>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Rodillas Ideal</span>
+            <span class="metric-value">95.0&deg; (Sentadilla)</span>
+          </div>
+
+          <div class="metric-row">
+            <span class="metric-label">Torque Proyectado</span>
+            <span class="metric-value">82.4 Nm</span>
+          </div>
+        </article>
+
+      </aside>
+    </div>
+
+  </main>
+
+  <!-- Floating Ergonomics AI Chatbot Trigger -->
+  <button id="btn-open-chatbot" class="chat-floating-btn" aria-label="Abrir Asistente Ergonómico">
+    <span class="chat-btn-dot"></span>
+    <img src="assets/icons/message-square.svg" alt="" width="18" height="18">
+    <span class="chat-btn-label">Asistente Ergonómico IA</span>
+  </button>
+
+  <!-- Interactive Ergonomics Chatbot Panel -->
+  <aside id="chatbot-panel" class="chatbot-panel" aria-label="Asistente de Ergonomía" role="dialog">
+    <header class="chatbot-header">
+      <div class="chatbot-title-group">
+        <div class="chatbot-avatar-badge">
+          <img src="assets/icons/shield.svg" alt="" width="16" height="16">
+        </div>
+        <div>
+          <h2 class="chatbot-title">ASISTENTE ERGOVIGÍA IA</h2>
+          <p class="chatbot-subtitle">Asesoría Biomecánica &middot; Monitoreo en Vivo</p>
+        </div>
+      </div>
+      <button id="btn-close-chatbot" class="btn btn-icon-only btn-ghost" aria-label="Cerrar Asistente">
+        <img src="assets/icons/x.svg" alt="Cerrar" width="16" height="16">
+      </button>
+    </header>
+
+    <!-- Suggested Quick Chips -->
+    <div class="chat-quick-section">
+      <span class="chat-quick-label">Preguntas Rápidas:</span>
+      <div id="chat-quick-chips" class="chat-quick-chips">
+        <!-- Dynamically populated by chatbot.js -->
+      </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div id="chat-messages-container" class="chat-messages-area" role="log" aria-live="polite">
+      <!-- Dynamically populated by chatbot.js -->
+    </div>
+
+    <!-- Message Input Bar -->
+    <footer class="chatbot-input-bar">
+      <label for="chat-input-text" class="sr-only">Escribe tu consulta sobre ergonomía</label>
+      <input type="text" id="chat-input-text" class="chat-input" placeholder="Pregunta sobre posturas, cargas o tu postura actual..." autocomplete="off">
+      <button id="btn-send-chat" class="btn btn-primary btn-send" aria-label="Enviar Consulta">
+        <img src="assets/icons/send.svg" alt="Enviar" width="16" height="16">
+        <span>Enviar</span>
+      </button>
+    </footer>
+  </aside>
+
+  <!-- Modal Dialog: Conectar Cámara por Red / IP / Celular -->
+  <div id="modal-droidcam" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="droidcam-modal-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon-badge">
+            <img src="assets/icons/camera.svg" alt="" width="18" height="18">
+          </div>
+          <div>
+            <h3 id="droidcam-modal-title" class="modal-title">CONECTAR CÁMARA POR RED / IP / CELULAR</h3>
+            <p class="modal-subtitle">Conecta cualquier cámara IP, flujo RTSP/HTTP o celular por Wi-Fi</p>
+          </div>
+        </div>
+        <button id="btn-close-droidcam-modal" class="btn btn-icon-only btn-ghost" aria-label="Cerrar">
+          <img src="assets/icons/x.svg" alt="Cerrar" width="16" height="16">
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="droidcam-guide-card">
+          <span class="guide-step-title">Opciones y Formatos Compatibles:</span>
+          <ol class="guide-steps-list">
+            <li><strong>Cualquier Celular (Wi-Fi):</strong> Puedes usar <em>DroidCam</em> (<code class="code-badge">192.168.X.X:4747</code>), <em>IP Webcam</em> (<code class="code-badge">192.168.X.X:8080/video</code>) o <em>Iriun</em>.</li>
+            <li><strong>Cámaras de Seguridad / IP:</strong> Flujos RTSP estándar (<code class="code-badge">rtsp://192.168.X.X:554/stream</code>) o MJPEG HTTP.</li>
+            <li><strong>Misma red local:</strong> Verifica que la cámara o celular y esta computadora estén conectados a la misma red Wi-Fi o LAN.</li>
+            <li>Escribe la IP o enlace completo en el campo inferior y presiona <strong>Conectar Flujo de Video</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="form-group">
+          <label for="input-droidcam-ip" class="form-label">Dirección IP o URL del flujo de video:</label>
+          <div class="input-with-button">
+            <input type="text" id="input-droidcam-ip" class="text-input" placeholder="Ej: 192.168.1.15, 192.168.1.15:8080/video o rtsp://..." autocomplete="off">
+            <button id="btn-submit-droidcam" class="btn btn-primary">
+              <img src="assets/icons/camera.svg" alt="" width="14" height="14">
+              <span>Conectar Flujo de Video</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="droidcam-status-message" class="modal-status-box hidden"></div>
+      </div>
+
+      <footer class="modal-footer">
+        <span class="modal-footer-tip">Nota: Cualquier cámara USB externa o virtual (como Logitech, OBS Virtual Camera o DroidCam PC) se detecta automáticamente en el selector principal.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal Dialog: Inspección de Captura Automática de Postura Incorrecta -->
+  <div id="modal-snapshot-viewer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="snap-modal-title">
+    <div class="modal-card modal-large">
+      <header class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon-badge badge-danger">
+            <img src="assets/icons/camera.svg" alt="" width="18" height="18">
+          </div>
+          <div>
+            <h3 id="snap-modal-title" class="modal-title">EVIDENCIA DE POSTURA INCORRECTA (CAPTURA AR)</h3>
+            <p class="modal-subtitle" id="snap-modal-subtitle">Fotograma analizado automáticamente con biomecánica MediaPipe y REBA</p>
+          </div>
+        </div>
+        <button id="btn-close-snap-modal" class="btn btn-icon-only btn-ghost" aria-label="Cerrar">
+          <img src="assets/icons/x.svg" alt="Cerrar" width="16" height="16">
+        </button>
+      </header>
+
+      <div class="modal-body modal-snap-body">
+        <div class="snap-viewer-grid">
+          <div class="snap-viewer-image-col">
+            <img id="modal-snap-img" src="" alt="Captura Completa con Esqueleto AR" class="modal-large-img">
+          </div>
+          
+          <div class="snap-viewer-details-col">
+            <div class="snap-status-banner">
+              <span class="badge badge-high-risk" id="modal-snap-risk">ALERTA ERGONÓMICA</span>
+              <span class="snap-meta-time" id="modal-snap-timestamp">2026-11-17 19:40:12</span>
+            </div>
+
+            <div class="snap-detail-block">
+              <h4 class="snap-block-title text-danger">¿Por qué estuvo mal la postura?</h4>
+              <p class="snap-block-desc" id="modal-snap-why">Inclinación anterior excesiva del tronco superando los 20° recomendados.</p>
+            </div>
+
+            <div class="snap-detail-block">
+              <h4 class="snap-block-title text-warning">Riesgo Clínico para la Salud</h4>
+              <p class="snap-block-desc" id="modal-snap-risk-desc">Sobrecarga y cizallamiento en discos lumbares L5/S1, aumentando el riesgo de hernia discal.</p>
+            </div>
+
+            <div class="snap-detail-block">
+              <h4 class="snap-block-title text-safe">¿Cómo corregir la postura?</h4>
+              <p class="snap-block-desc" id="modal-snap-correct">Flexiona las rodillas a 90°-100°, mantén el pecho erguido y levanta con la fuerza de piernas.</p>
+            </div>
+
+            <div class="snap-metrics-pills" id="modal-snap-pills">
+              <!-- Dynamically populated metrics pills -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer modal-snap-footer">
+        <span class="modal-footer-tip">Esta foto fue capturada automáticamente al detectar riesgo ergonómico.</span>
+        <a id="btn-download-snap-img" href="#" download class="btn btn-primary">
+          <img src="assets/icons/download.svg" alt="" width="14" height="14">
+          <span>Descargar Foto de Evidencia</span>
+        </a>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modular Application Entry Point -->
+  <script type="module" src="js/app.js?v=20261124_v6"></script>
+</body>
+</html>

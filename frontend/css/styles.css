@@ -1,0 +1,23 @@
+/* OSHA Ergonomics Suite - Master Stylesheet */
+@import url('./variables.css');
+@import url('./layout.css');
+@import url('./components.css');
+
+/* Global Scrollbar Aesthetics */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

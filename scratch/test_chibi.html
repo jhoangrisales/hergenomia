@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Chibi Character Preview</title>
+  <style>
+    body {
+      margin: 0;
+      background: #07090E;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: system-ui, sans-serif;
+    }
+    .preview-card {
+      background: #0F1219;
+      border: 1px solid #1E293B;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    canvas {
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      background: #090B10;
+    }
+    .title {
+      color: #94A3B8;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-card">
+    <div class="title">Asistente Chibi 3D - Pausa Activa</div>
+    <canvas id="test-canvas" width="260" height="380"></canvas>
+  </div>
+  <script>
+    const canvas = document.getElementById('test-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Palette calibrated directly to Image 2 (User reference)
+    const C = {
+      bgCenter:      '#262B36',
+      bgOuter:       '#0B0D13',
+      skinHighlight: '#FFE4D6',
+      skinLight:     '#F8BFA1',
+      skinBase:      '#E5A17F',
+      skinDark:      '#C37852',
+      skinDeep:      '#995133',
+      glasses:       '#111317',
+      glassesSheen:  'rgba(255,255,255,0.12)',
+      hairLight:     '#F8FAFC',
+      hairBase:      '#D8DCE3',
+      hairDark:      '#9BA3AF',
+      hairDeep:      '#64748B',
+      shirtLight:    '#DC2626',
+      shirtBase:     '#B91C1C',
+      shirtDark:     '#7F1D1D',
+      shirtDeep:     '#450A0A',
+      coatLight:     '#828A9A',
+      coatBase:      '#636B7C',
+      coatDark:      '#474E5D',
+      coatDeep:      '#2F3440',
+      pantsLight:    '#2E3644',
+      pantsBase:     '#1E2430',
+      pantsDark:     '#12161E',
+      cuffLight:     '#B0B7C4',
+      cuffBase:      '#788091',
+      bootLight:     '#B45309',
+      bootBase:      '#8C420D',
+      bootDark:      '#562304',
+      bootSole:      '#181513',
+      goldStitch:    '#D97706',
+    };
+
+    function drawScene() {
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Studio Backdrop (radial vignette)
+      const bgGrad = ctx.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H * 0.42, W * 0.95);
+      bgGrad.addColorStop(0,   C.bgCenter);
+      bgGrad.addColorStop(0.55,'#141720');
+      bgGrad.addColorStop(1,   C.bgOuter);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Soft floor contact shadow
+      const floorY = H * 0.93;
+      const floorShadow = ctx.createRadialGradient(W / 2, floorY, 10, W / 2, floorY, W * 0.38);
+      floorShadow.addColorStop(0,   'rgba(0,0,0,0.75)');
+      floorShadow.addColorStop(0.5, 'rgba(0,0,0,0.3)');
+      floorShadow.addColorStop(1,   'rgba(0,0,0,0)');
+      ctx.fillStyle = floorShadow;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, floorY, W * 0.36, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Scaled drawing area: map normalized 200x320 space to 280x440
+      ctx.save();
+      const sX = W / 200;
+      const sY = H / 320;
+      ctx.scale(sX, sY);
+
+      // Keypoints matching chibi figurine proportions (1:3.6 head-to-body ratio)
+      const kp = {
+        head:      [100,  54],
+        neck:      [100,  78],
+        lshoulder: [ 66,  96],
+        rshoulder: [134,  96],
+        lelbow:    [ 56, 138],
+        relbow:    [144, 138],
+        lwrist:    [ 58, 176],
+        rwrist:    [142, 176],
+        spine_mid: [100, 126],
+        lhip:      [ 85, 168],
+        rhip:      [115, 168],
+        lknee:     [ 85, 218],
+        rknee:     [115, 218],
+        lankle:    [ 84, 260],
+        rankle:    [116, 260],
+      };
+
+      drawChibiFigure(ctx, kp, 0);
+
+      ctx.restore();
+    }
+
+    function drawChibiFigure(ctx, kp, headTilt = 0) {
+      const j = (n) => kp[n];
+
+      // 1. Trousers (Denim jeans with gold stitching & turn-up cuffs)
+      drawTrousers(ctx, j('lhip'), j('lknee'), j('lankle'), false);
+      drawTrousers(ctx, j('rhip'), j('rknee'), j('rankle'), true);
+
+      // 2. Leather Work Boots (Chunky moc toe boots with dark lug soles & laces)
+      drawBoots(ctx, j('lankle')[0], j('lankle')[1], false);
+      drawBoots(ctx, j('rankle')[0], j('rankle')[1], true);
+
+      // 3. Arms FIRST: Coat Sleeves + Thick Cuffs + Hands (so coat body & lapels sit cleanly over shoulders!)
+      drawCoatArm(ctx, j('lshoulder'), j('lelbow'), j('lwrist'), false);
+      drawCoatArm(ctx, j('rshoulder'), j('relbow'), j('rwrist'), true);
+
+      // 4. Torso: Red Spread Collar Shirt + Open Grey Wool Overcoat with Lapels (overlaps arm joints!)
+      drawBodyAndCoat(ctx, j('lshoulder'), j('rshoulder'), j('lhip'), j('rhip'));
+
+      // 5. Head: Bald dome, ears, thick glasses, glossy eyes, sculpted combed beard & mustache
+      drawChibiHead(ctx, j('head')[0], j('head')[1], headTilt);
+    }
+
+    // --- TROUSERS & CUFFS ---
+    function drawTrousers(ctx, hip, knee, ankle, isRight) {
+      ctx.save();
+
+      const legGrad = ctx.createLinearGradient(hip[0] - 16, hip[1], hip[0] + 16, ankle[1]);
+      legGrad.addColorStop(0,   C.pantsLight);
+      legGrad.addColorStop(0.35,C.pantsBase);
+      legGrad.addColorStop(1,   C.pantsDark);
+
+      // Pant leg tube with solid chibi volume (closer, sturdier silhouette)
+      ctx.fillStyle = legGrad;
+      ctx.beginPath();
+      ctx.moveTo(hip[0] - 15, hip[1]);
+      ctx.lineTo(hip[0] + 15, hip[1]);
+      ctx.lineTo(knee[0] + 13.5, knee[1]);
+      ctx.lineTo(ankle[0] + 13.5, ankle[1] - 4);
+      ctx.lineTo(ankle[0] - 13.5, ankle[1] - 4);
+      ctx.lineTo(knee[0] - 13.5, knee[1]);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crotch / Pelvis bridge
+      ctx.beginPath();
+      ctx.arc(isRight ? hip[0] - 16 : hip[0] + 16, hip[1] + 6, 13, 0, Math.PI);
+      ctx.fill();
+
+      // Inseam depth shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.rect(isRight ? hip[0] - 16 : hip[0] + 13, hip[1] + 4, 3, (ankle[1] - hip[1]) * 0.7);
+      ctx.fill();
+
+      // Orange/gold denim contrast stitching on fly (Image 2 signature!)
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(isRight ? hip[0] - 12 : hip[0] + 12, hip[1] + 2);
+      ctx.lineTo(isRight ? hip[0] - 5 : hip[0] + 5, hip[1] + 18);
+      ctx.stroke();
+
+      // Soft vertical denim highlight
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(hip[0], hip[1] + 10);
+      ctx.lineTo(ankle[0], ankle[1] - 6);
+      ctx.stroke();
+
+      // Thick Rolled-Up Cuff (Turn-up hem at ankle)
+      ctx.translate(ankle[0], ankle[1] - 3);
+      const cuffGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+      cuffGrad.addColorStop(0,   C.cuffBase);
+      cuffGrad.addColorStop(0.5, C.cuffLight);
+      cuffGrad.addColorStop(1,   C.cuffBase);
+      ctx.fillStyle = cuffGrad;
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 5;
+      ctx.beginPath();
+      ctx.roundRect(-15, -9, 30, 11, 4);
+      ctx.fill();
+
+      // Cuff heathered texture line
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-14, -3.5);
+      ctx.lineTo(14, -3.5);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- LEATHER BOOTS ---
+    function drawBoots(ctx, ax, ay, isRight) {
+      ctx.save();
+      ctx.translate(ax, ay + 2);
+
+      const dir = isRight ? 1 : -1;
+
+      // Contact shadow under boot
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 4;
+
+      // Chunky Boot Body (Rich warm brown moc-toe boot from Image 2)
+      const bootGrad = ctx.createLinearGradient(-10 * dir, 0, 15 * dir, 24);
+      bootGrad.addColorStop(0,   '#B45309');
+      bootGrad.addColorStop(0.3, '#92400E');
+      bootGrad.addColorStop(0.7, '#78350F');
+      bootGrad.addColorStop(1,   '#451A03');
+
+      ctx.beginPath();
+      ctx.moveTo(-11 * dir, 0);
+      ctx.lineTo(12 * dir, 0);
+      ctx.lineTo(16 * dir, 10);
+      ctx.bezierCurveTo(22 * dir, 14, 23 * dir, 21, 17 * dir, 23); // rounded moc toe
+      ctx.lineTo(-13 * dir, 23); // heel
+      ctx.bezierCurveTo(-15 * dir, 20, -14 * dir, 10, -11 * dir, 0);
+      ctx.closePath();
+      ctx.fillStyle = bootGrad;
+      ctx.fill();
+
+      // Thick Dark Lug Sole & Heel
+      ctx.fillStyle = C.bootSole;
+      // Main sole
+      ctx.beginPath();
+      ctx.roundRect(-15 * dir, 21, 35 * dir, 4.8, [0, 0, 2.5, 2.5]);
+      ctx.fill();
+      // Heel block
+      ctx.beginPath();
+      ctx.roundRect(-14 * dir, 24, 11 * dir, 2.8, [0, 0, 1.5, 1.5]);
+      ctx.fill();
+
+      // Moc Toe U-Seam stitch (tan accent curve)
+      ctx.strokeStyle = 'rgba(254, 215, 170, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(8 * dir, 16, 7.5, -0.6, Math.PI * 0.75, false);
+      ctx.stroke();
+
+      // Cross Laces on Vamp
+      ctx.strokeStyle = '#271202';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3 * dir, 5);  ctx.lineTo(6 * dir, 7);
+      ctx.moveTo(6 * dir, 5);  ctx.lineTo(-3 * dir, 7);
+      ctx.moveTo(-3 * dir, 9);  ctx.lineTo(6 * dir, 11);
+      ctx.moveTo(6 * dir, 9);  ctx.lineTo(-3 * dir, 11);
+      ctx.moveTo(-3 * dir, 13); ctx.lineTo(6 * dir, 15);
+      ctx.stroke();
+
+      // Leather toe highlight
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(10 * dir, 17, 5, -0.4, Math.PI * 0.6);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- TORSO: RED SHIRT + OPEN GREY OVERCOAT ---
+    function drawBodyAndCoat(ctx, lsh, rsh, lhp, rhp) {
+      const midX = (lsh[0] + rsh[0]) / 2;
+      const shY  = (lsh[1] + rsh[1]) / 2;
+      const hpY  = (lhp[1] + rhp[1]) / 2;
+      const coatBottomY = hpY + 28; // Coat hangs down past hips to mid-thigh (Image 2)
+
+      ctx.save();
+
+      // --- 1. Inner Red Dress Shirt (Wide & Prominent down center) ---
+      const shirtGrad = ctx.createLinearGradient(midX - 22, shY, midX + 22, shY);
+      shirtGrad.addColorStop(0,    C.shirtDeep);
+      shirtGrad.addColorStop(0.25, C.shirtBase);
+      shirtGrad.addColorStop(0.5,  C.shirtLight);
+      shirtGrad.addColorStop(0.75, C.shirtBase);
+      shirtGrad.addColorStop(1,    C.shirtDeep);
+
+      ctx.beginPath();
+      ctx.moveTo(midX - 22, shY - 14); // right under the beard
+      ctx.lineTo(midX + 22, shY - 14);
+      ctx.lineTo(midX + 20, hpY);
+      ctx.lineTo(midX - 20, hpY);
+      ctx.closePath();
+      ctx.fillStyle = shirtGrad;
+      ctx.fill();
+
+      // Red Shirt Collar Points (visible under the beard)
+      ctx.fillStyle = C.shirtLight;
+      // Left collar point
+      ctx.beginPath();
+      ctx.moveTo(midX - 18, shY - 12);
+      ctx.lineTo(midX - 5,  shY - 1);
+      ctx.lineTo(midX - 20, shY + 2);
+      ctx.closePath();
+      ctx.fill();
+      // Right collar point
+      ctx.beginPath();
+      ctx.moveTo(midX + 18, shY - 12);
+      ctx.lineTo(midX + 5,  shY - 1);
+      ctx.lineTo(midX + 20, shY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center button placket
+      ctx.strokeStyle = C.shirtDark;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(midX, shY - 8);
+      ctx.lineTo(midX, hpY - 6);
+      ctx.stroke();
+
+      // Small round buttons on red shirt
+      ctx.fillStyle = '#450A0A';
+      for (let by = shY + 4; by < hpY - 8; by += 14) {
+        ctx.beginPath();
+        ctx.arc(midX, by, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // --- 2. Leather Belt & Antique Bronze Buckle at Waist (hpY) ---
+      const beltY = hpY - 7;
+      ctx.fillStyle = '#1A1816';
+      ctx.fillRect(midX - 20, beltY, 40, 8);
+
+      // Bronze/Gold Buckle (matching Image 2)
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(midX - 8, beltY - 1, 16, 10);
+      ctx.fillStyle = '#92400E';
+      ctx.fillRect(midX - 1, beltY + 1, 2, 6); // buckle prong
+
+      // --- 3. Open Grey Wool Overcoat (Trenchcoat with Notched Lapels) ---
+      // Left coat side
+      const coatGradL = ctx.createLinearGradient(lsh[0] - 14, shY - 6, midX - 8, coatBottomY);
+      coatGradL.addColorStop(0,   C.coatLight);
+      coatGradL.addColorStop(0.3, C.coatBase);
+      coatGradL.addColorStop(0.8, C.coatDark);
+      coatGradL.addColorStop(1,   C.coatDeep);
+
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 8;
+
+      ctx.beginPath();
+      ctx.moveTo(lsh[0] - 14, shY);          // shoulder outer edge
+      ctx.quadraticCurveTo(lsh[0] - 4, shY - 8, midX - 14, shY - 6); // smooth sloping shoulder seam
+      ctx.lineTo(midX - 24, shY + 12);       // lapel upper peak
+      ctx.lineTo(midX - 18, shY + 18);       // notch inset
+      ctx.lineTo(midX - 24, shY + 24);       // lapel lower peak
+      ctx.lineTo(midX - 14, shY + 36);       // lapel fold line
+      ctx.lineTo(midX - 12, coatBottomY);    // bottom hem inner
+      ctx.lineTo(lsh[0] - 13, coatBottomY - 2); // bottom hem outer
+      ctx.quadraticCurveTo(lsh[0] - 14, shY + 20, lsh[0] - 14, shY);
+      ctx.closePath();
+      ctx.fillStyle = coatGradL;
+      ctx.fill();
+
+      // Right coat side
+      const coatGradR = ctx.createLinearGradient(rsh[0] + 14, shY - 6, midX + 8, coatBottomY);
+      coatGradR.addColorStop(0,   C.coatLight);
+      coatGradR.addColorStop(0.3, C.coatBase);
+      coatGradR.addColorStop(0.8, C.coatDark);
+      coatGradR.addColorStop(1,   C.coatDeep);
+
+      ctx.beginPath();
+      ctx.moveTo(rsh[0] + 14, shY);          // shoulder outer edge
+      ctx.quadraticCurveTo(rsh[0] + 4, shY - 8, midX + 14, shY - 6); // smooth sloping shoulder seam
+      ctx.lineTo(midX + 24, shY + 12);       // lapel upper peak
+      ctx.lineTo(midX + 18, shY + 18);       // notch inset
+      ctx.lineTo(midX + 24, shY + 24);       // lapel lower peak
+      ctx.lineTo(midX + 14, shY + 36);       // lapel fold line
+      ctx.lineTo(midX + 12, coatBottomY);    // bottom hem inner
+      ctx.lineTo(rsh[0] + 13, coatBottomY - 2); // bottom hem outer
+      ctx.quadraticCurveTo(rsh[0] + 14, shY + 20, rsh[0] + 14, shY);
+      ctx.closePath();
+      ctx.fillStyle = coatGradR;
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+
+      // Chest pocket welt on viewer's right (character's left chest - from Image 2!)
+      ctx.strokeStyle = '#2F3440';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(rsh[0] - 4, shY + 18);
+      ctx.lineTo(rsh[0] - 18, shY + 18);
+      ctx.stroke();
+
+      // Double-breasted buttons on coat front (from Image 2!)
+      const buttonYs = [shY + 36, shY + 54, shY + 72];
+      buttonYs.forEach(by => {
+        // Left column button
+        ctx.fillStyle = '#18181B';
+        ctx.beginPath();
+        ctx.arc(midX - 18, by, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#52525B';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // Right column button
+        ctx.beginPath();
+        ctx.arc(midX + 18, by, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Lower Coat side pockets
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(lsh[0] - 4, hpY + 4);
+      ctx.lineTo(lsh[0] + 10, hpY + 7);
+      ctx.moveTo(rsh[0] + 4, hpY + 4);
+      ctx.lineTo(rsh[0] - 10, hpY + 7);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- COAT SLEEVES & HANDS ---
+    function drawCoatArm(ctx, sh, elb, wrist, isRight) {
+      ctx.save();
+
+      // Continuous natural coat sleeve
+      const armGrad = ctx.createLinearGradient(sh[0], sh[1], wrist[0], wrist[1]);
+      armGrad.addColorStop(0,   C.coatLight);
+      armGrad.addColorStop(0.5, C.coatBase);
+      armGrad.addColorStop(1,   C.coatDark);
+
+      // Upper arm normal
+      const dx1 = elb[0] - sh[0];
+      const dy1 = elb[1] - sh[1];
+      const len1 = Math.sqrt(dx1 * dx1 + dy1 * dy1) || 1;
+      const nx1 = -dy1 / len1;
+      const ny1 =  dx1 / len1;
+
+      // Forearm normal
+      const dx2 = wrist[0] - elb[0];
+      const dy2 = wrist[1] - elb[1];
+      const len2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 1;
+      const nx2 = -dy2 / len2;
+      const ny2 =  dx2 / len2;
+
+      ctx.fillStyle = armGrad;
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 6;
+
+      // Draw full continuous coat sleeve
+      ctx.beginPath();
+      ctx.moveTo(sh[0] + nx1 * 12, sh[1] + ny1 * 12);
+      ctx.lineTo(elb[0] + nx1 * 11, elb[1] + ny1 * 11);
+      ctx.lineTo(wrist[0] + nx2 * 9.5, wrist[1] + ny2 * 9.5);
+      ctx.lineTo(wrist[0] - nx2 * 9.5, wrist[1] - ny2 * 9.5);
+      ctx.lineTo(elb[0] - nx1 * 11, elb[1] - ny1 * 11);
+      ctx.lineTo(sh[0] - nx1 * 12, sh[1] - ny1 * 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soft natural shoulder blend (no detached circle!)
+      ctx.beginPath();
+      ctx.arc(sh[0], sh[1], 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Elbow fabric fold lines
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(elb[0] - nx1 * 7, elb[1] - ny1 * 7);
+      ctx.lineTo(elb[0] + nx1 * 3, elb[1] + ny1 * 3);
+      ctx.stroke();
+
+      // Wide Sleeve Cuff (dobladillo de manga)
+      ctx.translate(wrist[0], wrist[1]);
+      const rot = Math.atan2(wrist[1] - elb[1], wrist[0] - elb[0]);
+      ctx.rotate(rot);
+
+      ctx.fillStyle = C.coatLight;
+      ctx.shadowBlur = 3;
+      ctx.beginPath();
+      ctx.roundRect(-4, -11, 8, 22, 3.5);
+      ctx.fill();
+
+      // Cute rounded peach hand
+      const handGrad = ctx.createRadialGradient(3, 0, 1, 5, 0, 8);
+      handGrad.addColorStop(0,   C.skinLight);
+      handGrad.addColorStop(0.65,C.skinBase);
+      handGrad.addColorStop(1,   C.skinDark);
+      ctx.fillStyle = handGrad;
+      ctx.beginPath();
+      ctx.ellipse(8, 0, 8.5, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle knuckle / thumb indent
+      ctx.strokeStyle = C.skinDark;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(7, 2, 3, 0, Math.PI * 0.8);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- HEAD: BALD DOME, GLASSES, EYES, COMBED BEARD & MUSTACHE ---
+    function drawChibiHead(ctx, hx, hy, tilt = 0) {
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(tilt);
+
+      const HR_X = 34;
+      const HR_Y = 36;
+
+      // 1. Ears (Fuller, cute rounded clay ears)
+      for (const side of [-1, 1]) {
+        const earX = side * (HR_X + 2);
+        const earY = 2;
+        const earGrad = ctx.createRadialGradient(earX, earY, 1, earX, earY, 9);
+        earGrad.addColorStop(0,   C.skinHighlight);
+        earGrad.addColorStop(0.6, C.skinBase);
+        earGrad.addColorStop(1,   C.skinDark);
+        ctx.fillStyle = earGrad;
+        ctx.beginPath();
+        ctx.ellipse(earX, earY, 6.5, 8.5, side * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner ear fold shading
+        ctx.strokeStyle = C.skinDark;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(earX, earY, 3.8, side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+        ctx.stroke();
+      }
+
+      // 2. Cranium (Bald dome with soft 3D clay lighting)
+      const craniumGrad = ctx.createRadialGradient(0, -16, 2, 0, -4, HR_Y * 1.15);
+      craniumGrad.addColorStop(0,    C.skinHighlight);
+      craniumGrad.addColorStop(0.35, C.skinLight);
+      craniumGrad.addColorStop(0.7,  C.skinBase);
+      craniumGrad.addColorStop(1,    C.skinDark);
+
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, HR_X, HR_Y, 0, 0, Math.PI * 2);
+      ctx.fillStyle = craniumGrad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Soft bald specular highlight on top of dome
+      const specGrad = ctx.createRadialGradient(0, -20, 0, 0, -20, 22);
+      specGrad.addColorStop(0,   'rgba(255,255,255,0.4)');
+      specGrad.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+      specGrad.addColorStop(1,   'rgba(255,255,255,0)');
+      ctx.fillStyle = specGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -20, 20, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle grey fringe hair behind ears
+      ctx.fillStyle = C.hairBase;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(side * (HR_X - 1), 3, 7, side > 0 ? -Math.PI * 0.3 : Math.PI * 0.7, side > 0 ? Math.PI * 0.5 : Math.PI * 1.3);
+        ctx.fill();
+      }
+
+      // 3. Cheeks soft warm blush
+      for (const side of [-1, 1]) {
+        const blush = ctx.createRadialGradient(side * 18, 5, 0, side * 18, 5, 9);
+        blush.addColorStop(0,   'rgba(244,114,182,0.24)');
+        blush.addColorStop(1,   'rgba(244,114,182,0)');
+        ctx.fillStyle = blush;
+        ctx.beginPath();
+        ctx.arc(side * 18, 5, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Bushy Grey Eyebrows (Resting right above glasses frames)
+      ctx.shadowColor = 'rgba(0,0,0,0.25)';
+      ctx.shadowBlur = 3;
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = C.hairLight;
+
+      // Left eyebrow
+      ctx.beginPath();
+      ctx.moveTo(-24, -15);
+      ctx.quadraticCurveTo(-14, -20, -5, -15);
+      ctx.stroke();
+
+      // Right eyebrow
+      ctx.beginPath();
+      ctx.moveTo(5, -15);
+      ctx.quadraticCurveTo(14, -20, 24, -15);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 5. Big Expressive Glossy Eyes (Clay chibi eyes)
+      for (const side of [-1, 1]) {
+        const eyeX = side * 14;
+        const eyeY = -4;
+
+        // Dark pupil
+        const pupilGrad = ctx.createRadialGradient(eyeX - 1, eyeY - 1, 0, eyeX, eyeY, 8.5);
+        pupilGrad.addColorStop(0,   '#1E293B');
+        pupilGrad.addColorStop(0.55,'#0F172A');
+        pupilGrad.addColorStop(1,   '#020617');
+
+        ctx.beginPath();
+        ctx.arc(eyeX, eyeY, 7.8, 0, Math.PI * 2);
+        ctx.fillStyle = pupilGrad;
+        ctx.fill();
+
+        // Big bright catchlight reflection (upper-left)
+        ctx.beginPath();
+        ctx.arc(eyeX - 2.5, eyeY - 2.8, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+
+        // Secondary subtle rim catchlight (lower-right)
+        ctx.beginPath();
+        ctx.arc(eyeX + 2.6, eyeY + 2.2, 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fill();
+      }
+
+      // 6. Iconic Thick Black Retro Glasses (Image 2 signature!)
+      ctx.save();
+      ctx.strokeStyle = C.glasses;
+      ctx.lineWidth = 3.6;
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1.5;
+
+      // Left frame
+      ctx.beginPath();
+      ctx.roundRect(-25, -14, 21, 19, 6);
+      ctx.stroke();
+
+      // Right frame
+      ctx.beginPath();
+      ctx.roundRect(4, -14, 21, 19, 6);
+      ctx.stroke();
+
+      // Keyhole bridge between frames
+      ctx.beginPath();
+      ctx.moveTo(-4, -5);
+      ctx.lineTo(4, -5);
+      ctx.stroke();
+
+      // Outer temples connecting to ears
+      ctx.beginPath();
+      ctx.moveTo(-25, -5);
+      ctx.lineTo(-33, -2);
+      ctx.moveTo(25, -5);
+      ctx.lineTo(33, -2);
+      ctx.stroke();
+
+      // Lens glossy glass sheen
+      ctx.fillStyle = C.glassesSheen;
+      ctx.beginPath();
+      ctx.roundRect(-24, -13, 19, 17, 5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(5, -13, 19, 17, 5);
+      ctx.fill();
+      ctx.restore();
+
+      // 7. Cute Round Button Nose (Sitting right above the mustache)
+      const noseGrad = ctx.createRadialGradient(-1, 0, 0, 0, 1.5, 6.5);
+      noseGrad.addColorStop(0,   C.skinHighlight);
+      noseGrad.addColorStop(0.4, C.skinLight);
+      noseGrad.addColorStop(0.8, C.skinBase);
+      noseGrad.addColorStop(1,   C.skinDark);
+      ctx.fillStyle = noseGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5, 6, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 8. Sculpted Grey Mustache & Combed Beard (Faithful to Image 2!)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 3;
+
+      // Full sculpted chin beard (wrapping jaw to lower chest)
+      const beardGrad = ctx.createLinearGradient(0, 8, 0, 38);
+      beardGrad.addColorStop(0,   C.hairLight);
+      beardGrad.addColorStop(0.4, C.hairBase);
+      beardGrad.addColorStop(0.8, C.hairDark);
+      beardGrad.addColorStop(1,   C.hairDeep);
+
+      ctx.beginPath();
+      ctx.moveTo(-28, 4);
+      ctx.bezierCurveTo(-31, 18, -22, 36, 0, 38); // rounded bottom of beard
+      ctx.bezierCurveTo(22, 36, 31, 18, 28, 4);
+      ctx.bezierCurveTo(20, 14, -20, 14, -28, 4);
+      ctx.closePath();
+      ctx.fillStyle = beardGrad;
+      ctx.fill();
+
+      // Combed beard vertical striations (matching Image 2's fine hair texture)
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      const beardLines = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
+      beardLines.forEach(x => {
+        const topY = 16 + Math.abs(x) * 0.2;
+        const botY = 35 - Math.abs(x) * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(x, topY);
+        ctx.lineTo(x * 0.9, botY);
+        ctx.stroke();
+      });
+
+      // Puffy Walrus Mustache Lobes (curving over the beard)
+      const mustacheGrad = ctx.createLinearGradient(0, 3, 0, 15);
+      mustacheGrad.addColorStop(0,   '#FFFFFF');
+      mustacheGrad.addColorStop(0.35,C.hairLight);
+      mustacheGrad.addColorStop(0.8, C.hairBase);
+      mustacheGrad.addColorStop(1,   C.hairDark);
+
+      // Left mustache lobe
+      ctx.beginPath();
+      ctx.moveTo(0, 3.5);
+      ctx.bezierCurveTo(-6, 2.5, -18, 4.5, -23, 13);
+      ctx.bezierCurveTo(-16, 16.5, -4, 13, 0, 7);
+      ctx.closePath();
+      ctx.fillStyle = mustacheGrad;
+      ctx.fill();
+
+      // Right mustache lobe
+      ctx.beginPath();
+      ctx.moveTo(0, 3.5);
+      ctx.bezierCurveTo(6, 2.5, 18, 4.5, 23, 13);
+      ctx.bezierCurveTo(16, 16.5, 4, 13, 0, 7);
+      ctx.closePath();
+      ctx.fillStyle = mustacheGrad;
+      ctx.fill();
+
+      // Mustache combed texture strokes
+      ctx.strokeStyle = 'rgba(156,163,175,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 2.5);   ctx.lineTo(0, 7);
+      ctx.moveTo(-7, 6);    ctx.lineTo(-14, 12);
+      ctx.moveTo(-3, 6);    ctx.lineTo(-7, 13);
+      ctx.moveTo(7, 6);     ctx.lineTo(14, 12);
+      ctx.moveTo(3, 6);     ctx.lineTo(7, 13);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    drawScene();
+  </script>
+</body>
+</html>
